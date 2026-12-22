@@ -1,0 +1,6 @@
+# Store text files with LF in Git and on disk, on every operating system.
+* text=auto eol=lf
+
+# Windows scripts need CRLF.
+*.bat text eol=crlf
+*.cmd text eol=crlf
