@@ -29,10 +29,22 @@ The dashboard and the agent call the same services, so they cannot disagree abou
 ## Example: "Top five customers with invoices overdue by more than 30 days"
 
 1. The browser posts the question and the backend creates an agent run.
-2. The LLM requests a tool, such as `get_top_customers_by_outstanding_balance(min_days_overdue=30, limit=5)`.
+2. The LLM requests a tool, such as `get_top_customers_by_outstanding_balance(as_of="2026-12-15", min_days_overdue=31, limit=5)`.
 3. Pydantic validates the arguments, the service runs a parameterised query, and the call is logged.
 4. The LLM receives the result and writes an explanation.
 5. The UI shows that text beside a table built directly from the tool result.
+
+## Data model
+
+```mermaid
+erDiagram
+    CUSTOMER ||--o{ INVOICE : receives
+    INVOICE ||--|{ INVOICE_LINE : contains
+    INVOICE ||--o{ PAYMENT : "is paid by"
+    INVOICE }o--o{ EXCHANGE_RATE : "converted with"
+```
+
+The billing rules are listed at the top of [billing.py](../backend/app/services/billing.py). Database constraints also reject wrong totals, unknown statuses and payments that are not positive.
 
 ## Decisions and trade-offs
 
@@ -40,6 +52,9 @@ The dashboard and the agent call the same services, so they cannot disagree abou
 |---|---|---|
 | Derive `paid`, `partially_paid` and `overdue`; store only `draft`, `issued` and `void` | A stored "overdue" flag becomes wrong as time passes | Queries do more work |
 | EUR base currency with fixed, synthetic, dated rates | Rankings need one currency, and tests must be reproducible | Rates are not real |
+| Payment status and days overdue are separate values | An invoice can be partly paid and overdue at once | Two fields to show instead of one |
+| Convert and round each invoice, then add up | Every report gives the same total | Can differ by cents from converting one large sum |
+| A missing exchange rate is an error | Better than a total that is silently wrong | The whole report fails until the rate is added |
 | One PostgreSQL database with pgvector | No second data store to run or keep in sync | Fewer features than a dedicated vector database |
 | Exact vector search | An approximate index gains nothing with about 10 policies | Would need revisiting at large scale |
 | Local LLM through Ollama | No cost, and data stays on the machine | Slower and less accurate than large hosted models |

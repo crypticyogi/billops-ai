@@ -4,8 +4,8 @@ Each phase needs the owner's approval before it starts.
 
 | Phase | Scope | Status |
 |---|---|---|
-| 1. Foundation | Repo, database, backend and frontend skeletons, health checks, basic CI | **In progress** |
-| 2. Billing backend | Schema, migrations, synthetic data, billing APIs, database tests | Not started |
+| 1. Foundation | Repo, database, backend and frontend skeletons, health checks, basic CI | Done |
+| 2. Billing backend | Schema, migrations, synthetic data, billing APIs, database tests | **In progress** |
 | 3. AI agent | Local model comparison, LangGraph workflow, tools, tracing | Not started |
 | 4. RAG | Policy ingestion, embeddings, retrieval, citations | Not started |
 | 5. Frontend | Overview, invoices, customers, AI assistant, reports | Not started |
@@ -34,7 +34,7 @@ Goal: one page in the browser showing that the frontend, backend and database ar
   - Vite, React, TypeScript, Tailwind, TanStack Query, React Router.
   - App shell and a System Status page with loading, healthy and error states.
   - Vite proxies `/api` to the backend. Vitest covers the healthy and error states.
-- [ ] **Step 5: CI and README** (written; CI has not run on GitHub yet)
+- [x] **Step 5: CI and README**
   - GitHub Actions on standard runners. Backend: Ruff, mypy, Pytest with Postgres. Frontend: ESLint, type check, Vitest, build.
   - README with setup steps that have actually been run and an honest status.
 
@@ -48,3 +48,16 @@ Goal: one page in the browser showing that the frontend, backend and database ar
 6. `git status` shows no `.env`, `node_modules` or `.venv`.
 7. CI passes on GitHub after an approved push.
 8. No API key, new account or payment details were needed.
+
+## Phase 2
+
+Goal: correct billing figures from synthetic data, through read-only APIs. The agent and the dashboard will use the same services later.
+
+- [x] **Schema and migration:** customers, invoices, invoice lines, payments and exchange rates.
+- [x] **Synthetic data:** a repeatable seed script with 40 customers and 400 invoices.
+- [x] **Services:** balances, payment status, days overdue, EUR conversion, aging and top customers.
+- [x] **APIs:** invoices, customers, summary and top customers.
+- [x] **Tests:** run against a separate PostgreSQL test database that is built with the migrations.
+- [ ] **CI passes on GitHub** after an approved push.
+
+Not included yet: user roles (Phase 6) and any endpoint that changes data.
