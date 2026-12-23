@@ -23,9 +23,9 @@ Checked 2026-12-23. Approved by the owner as an optional mode. It is off by defa
 
 | Point | Finding |
 |---|---|
-| Price | `gemini-helium` input and output are [free of charge on the free tier](https://ai.google.dev/gemini-api/docs/pricing) |
+| Price | `gemini-helium` and `gemini-4-hydrogen` input and output are [free of charge on the free tier](https://ai.google.dev/gemini-api/docs/pricing) |
 | Payment details | [No billing account is needed](https://ai.google.dev/gemini-api/docs/billing). **Never link one to the project**, so usage above the free limit is refused, not charged |
-| Limits | Set per project and can change. The current values are shown in Google AI Studio |
+| Limits | Set per project and model, and can change. On 2026-12-23, Google stopped `gemini-4-hydrogen` after 20 requests, which is about 10 questions. Current values are shown in [Google AI Studio](https://aistudio.google.com/rate-limit) |
 | Verification | Some projects need a [check with a phone](https://ai.google.dev/gemini-api/docs/verification), without payment details |
 | Data | For users in the EEA, [the paid-tier data terms also apply to free use](https://ai.google.dev/gemini-api/terms). This project only sends synthetic data |
 | **Restriction** | In the EEA, [apps offered to users must use the paid service](https://ai.google.dev/gemini-api/terms). Use the free tier only for yourself on your own computer, never for a public website |

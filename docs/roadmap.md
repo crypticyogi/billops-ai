@@ -71,6 +71,5 @@ Goal: answer billing questions in plain language, with every figure taken from t
 - [x] **Tracing:** every model and tool call is stored in PostgreSQL.
 - [x] **APIs:** ask a question, ask with streamed progress, and read a trace.
 - [x] **Evaluation:** `bonsai-2:4b` on 20 questions. A second model was planned but not measured.
-- [x] **Optional Gemini mode:** off by default. Tested with simulated replies only.
-- [ ] **Gemini checked with a real key.**
+- [x] **Optional Gemini mode:** off by default. Checked with a real key on 7 of the 20 questions, then the free limit was reached.
 - [ ] **CI passes on GitHub** after an approved push.

@@ -1,0 +1,161 @@
+{
+  "summary": {
+    "model": "gemini-4-hydrogen",
+    "as_of": "2026-12-15",
+    "questions": 7,
+    "tool": 7,
+    "args": 7,
+    "fact": 7,
+    "clean": 7,
+    "all_correct": 7,
+    "timed_on_mains": 0,
+    "median_seconds_mains": null,
+    "median_seconds_battery": 5.8
+  },
+  "rows": [
+    {
+      "question": "How much money do customers owe us in total?",
+      "tool": true,
+      "args": true,
+      "fact": true,
+      "clean": true,
+      "seconds": 4.5,
+      "on_mains": false,
+      "calls": [
+        [
+          "get_billing_summary",
+          {}
+        ]
+      ],
+      "expected_fact": "1726989.33",
+      "answer": "Customers owe a total of 1,726,989.33 EUR across 130 open invoices as of 2026-12-15. Of that amount, 1,068,956.11 EUR is overdue across 90 invoices.",
+      "error": null,
+      "unverified_amounts": []
+    },
+    {
+      "question": "What is the total overdue amount?",
+      "tool": true,
+      "args": true,
+      "fact": true,
+      "clean": true,
+      "seconds": 4.3,
+      "on_mains": false,
+      "calls": [
+        [
+          "get_billing_summary",
+          {}
+        ]
+      ],
+      "expected_fact": "1068956.11",
+      "answer": "The total overdue amount is 1,068,956.11 EUR across 90 overdue invoices.",
+      "error": null,
+      "unverified_amounts": []
+    },
+    {
+      "question": "How many invoices are overdue right now?",
+      "tool": true,
+      "args": true,
+      "fact": true,
+      "clean": true,
+      "seconds": 5.8,
+      "on_mains": false,
+      "calls": [
+        [
+          "find_invoices",
+          {
+            "customer": "",
+            "payment_status": "any",
+            "min_days_overdue": 1,
+            "limit": 10
+          }
+        ]
+      ],
+      "expected_fact": "90",
+      "answer": "There are 90 overdue invoices right now, with a total outstanding balance of 1,068,956.11 EUR.",
+      "error": null,
+      "unverified_amounts": []
+    },
+    {
+      "question": "Show me the aging report. How much is more than 90 days overdue?",
+      "tool": true,
+      "args": true,
+      "fact": true,
+      "clean": true,
+      "seconds": 8.9,
+      "on_mains": false,
+      "calls": [
+        [
+          "get_billing_summary",
+          {}
+        ]
+      ],
+      "expected_fact": "550885.22",
+      "answer": "There is 550885.22 EUR across 44 invoices that are more than 90 days overdue. Total outstanding across all aging buckets is 1726989.33 EUR, of which 1068956.11 EUR is overdue.",
+      "error": null,
+      "unverified_amounts": []
+    },
+    {
+      "question": "How much is outstanding in US dollars?",
+      "tool": true,
+      "args": true,
+      "fact": true,
+      "clean": true,
+      "seconds": 3.7,
+      "on_mains": false,
+      "calls": [
+        [
+          "get_billing_summary",
+          {}
+        ]
+      ],
+      "expected_fact": "102307.25",
+      "answer": "There is $102,307.25 USD outstanding, which is equivalent to €93,273.49 EUR as of 2026-12-15.",
+      "error": null,
+      "unverified_amounts": []
+    },
+    {
+      "question": "Which customer owes us the most?",
+      "tool": true,
+      "args": true,
+      "fact": true,
+      "clean": true,
+      "seconds": 10.2,
+      "on_mains": false,
+      "calls": [
+        [
+          "get_top_customers_by_outstanding_balance",
+          {
+            "min_days_overdue": 0,
+            "limit": 1
+          }
+        ]
+      ],
+      "expected_fact": "Granite Textiles GmbH",
+      "answer": "Granite Textiles GmbH (C-0032) owes the most, with an outstanding balance of 108494.25 EUR across 7 invoices. Their oldest overdue invoice is 342 days overdue.",
+      "error": null,
+      "unverified_amounts": []
+    },
+    {
+      "question": "Top five customers with invoices overdue by more than 30 days",
+      "tool": true,
+      "args": true,
+      "fact": true,
+      "clean": true,
+      "seconds": 54.8,
+      "on_mains": false,
+      "calls": [
+        [
+          "get_top_customers_by_outstanding_balance",
+          {
+            "min_days_overdue": 31,
+            "limit": 5
+          }
+        ]
+      ],
+      "expected_fact": "Ember Machinery SAS",
+      "answer": "The top five customers with invoices overdue by more than 30 days are Ember Machinery SAS (63,799.25 EUR), Birch Machinery AG (49,691.78 EUR), Juniper Machinery GmbH (48,375.13 EUR), Juniper Foods GmbH (47,532.17 EUR), and Granite Foods GmbH (46,795.11 EUR). All five have invoices overdue by over 200 days.",
+      "error": null,
+      "unverified_amounts": []
+    }
+  ]
+}

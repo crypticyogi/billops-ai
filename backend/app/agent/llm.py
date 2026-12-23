@@ -4,6 +4,7 @@ The local model is the default. Gemini is optional and only used if it is switch
 """
 
 import json
+import logging
 from dataclasses import dataclass, field
 from typing import Any, Protocol
 
@@ -11,6 +12,8 @@ import httpx
 import ollama
 
 from app.config import Settings
+
+logger = logging.getLogger(__name__)
 
 Message = dict[str, Any]
 GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions"
@@ -121,6 +124,8 @@ class GeminiModel:
         except httpx.TimeoutException as error:
             raise ModelError("Gemini took too long to answer.") from error
         except httpx.HTTPStatusError as error:
+            # Google's explanation, for example which limit was reached. Never the key.
+            logger.warning("Gemini error: %s", error.response.text[:1000])
             raise ModelError(_gemini_error(error.response.status_code)) from error
         except httpx.HTTPError as error:
             raise ModelError("Gemini is not reachable. Check the internet connection.") from error

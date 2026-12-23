@@ -131,6 +131,7 @@ def main() -> None:
     parser.add_argument("--model", required=True)
     parser.add_argument("--fresh", action="store_true", help="ignore saved answers")
     parser.add_argument("--allow-battery", action="store_true", help="do not wait for the charger")
+    parser.add_argument("--pause", type=int, default=0, help="seconds between questions")
     parser.add_argument("--only", help="question numbers such as 7,11,18. Nothing is saved.")
     options = parser.parse_args()
     settings = Settings()
@@ -158,11 +159,13 @@ def main() -> None:
                 print("Waiting for the charger...", flush=True)
                 while not on_mains():
                     time.sleep(5)
+            time.sleep(options.pause)
             fact = expected_fact(session, case) if case["tool"] else ""
             started_on_mains = on_mains()
             run, results = ask(session, model, case["question"], DEMO_DATE, timeout=TIMEOUT)
             seconds = round((run.duration_ms or 0) / 1000, 1)
-            if run.error and ("not reachable" in run.error or "returned an error" in run.error):
+            setup_errors = ("not reachable", "returned an error", "free limit", "rejected")
+            if run.error and any(text in run.error for text in setup_errors):
                 sys.exit(f"{run.error} Nothing was saved for this question.")
             if seconds > TIMEOUT + 30:
                 sys.exit("The computer probably went to sleep. Run the command again to continue.")
