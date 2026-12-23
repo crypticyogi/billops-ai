@@ -223,3 +223,6 @@ __marimo__/
 # Node / frontend
 node_modules/
 *.tsbuildinfo
+
+# Downloaded search model
+backend/.models/

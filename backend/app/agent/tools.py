@@ -11,7 +11,9 @@ from typing import Annotated, Any, Literal
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy.orm import Session
 
+from app.embeddings import get_embedder
 from app.services import billing
+from app.services.policies import search_policies
 
 
 class Args(BaseModel):
@@ -58,6 +60,10 @@ class FindCustomersArgs(Args):
         max_length=200,
         description="Name, part of a name, or number",
     )
+
+
+class SearchPoliciesArgs(Args):
+    question: str = Field(min_length=3, max_length=300)
 
 
 def _top_customers(session: Session, as_of: date, args: TopCustomersArgs) -> BaseModel:
@@ -137,6 +143,12 @@ TOOLS = {
             lambda session, as_of, args: billing.list_customers(
                 session, as_of, search=args.customer, limit=10
             ),
+        ),
+        Tool(
+            "search_policies",
+            "Company rules: payment terms, reminders, fees, disputes, refunds, approvals, limits.",
+            SearchPoliciesArgs,
+            lambda session, _, args: search_policies(session, get_embedder(), args.question),
         ),
     )
 }

@@ -6,8 +6,8 @@ Each phase needs the owner's approval before it starts.
 |---|---|---|
 | 1. Foundation | Repo, database, backend and frontend skeletons, health checks, basic CI | Done |
 | 2. Billing backend | Schema, migrations, synthetic data, billing APIs, database tests | Done |
-| 3. AI agent | Local model evaluation, LangGraph workflow, tools, tracing | **In progress** |
-| 4. RAG | Policy ingestion, embeddings, retrieval, citations | Not started |
+| 3. AI agent | Local model evaluation, LangGraph workflow, tools, tracing | Done |
+| 4. RAG | Policy ingestion, embeddings, retrieval, citations | **In progress** |
 | 5. Frontend | Overview, invoices, customers, AI assistant, reports | Not started |
 | 6. Human approval | Reminder drafts, approvals, audit log, simulated outbox | Not started |
 | 7. Production engineering | Evaluation, app Dockerfiles, full documentation, demo video | Not started |
@@ -72,4 +72,14 @@ Goal: answer billing questions in plain language, with every figure taken from t
 - [x] **APIs:** ask a question, ask with streamed progress, and read a trace.
 - [x] **Evaluation:** `bonsai-2:4b` on 20 questions. A second model was planned but not measured.
 - [x] **Optional Gemini mode:** off by default. Checked with a real key on 7 of the 20 questions, then the free limit was reached.
+- [x] **CI passes on GitHub.**
+
+## Phase 4
+
+Goal: answer questions about company rules from policy documents, and name the source.
+
+- [x] **Documents:** ten invented policies with 31 sections.
+- [x] **Search:** local vectors in PostgreSQL, measured separately from the language model.
+- [x] **Assistant:** a sixth tool, with sources taken from the search results.
+- [x] **Safety:** a test with hidden instructions inside a policy.
 - [ ] **CI passes on GitHub** after an approved push.

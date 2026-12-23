@@ -36,6 +36,8 @@ class RunSummary(BaseModel):
     answer: str | None
     error: str | None
     unverified_amounts: list[str] | None
+    sources: list[str] | None
+    unverified_sources: list[str] | None
     duration_ms: int
 
 
@@ -66,6 +68,8 @@ class Trace(BaseModel):
     answer: str | None
     error: str | None
     unverified_amounts: list[str] | None
+    sources: list[str] | None
+    unverified_sources: list[str] | None
     duration_ms: int | None
     steps: list[Step]
 
