@@ -13,9 +13,9 @@ Checked 2026-12-22 unless noted.
 | Docker Desktop | Free for personal use, education and non-commercial open source | [Docker](https://docs.docker.com/subscription/desktop-license/) |
 | GitHub Actions | Standard runners are free for public repositories. Keep this repo public and never use larger runners | [GitHub](https://docs.github.com/en/billing/concepts/product-billing/github-actions) |
 | Ollama (Phase 3) | Running models on your own hardware is free. Do not use its paid cloud models; cloud features are switched off with `OLLAMA_NO_CLOUD=1` | [Ollama](https://ollama.com/pricing) |
-| `bge-small-en-v1.5` embeddings (Phase 4) | MIT licence, runs locally | [Hugging Face](https://huggingface.co/BAAI/bge-small-en-v1.5) |
+| `bge-small-en-v1.5` search model | MIT licence, runs locally. 67 MB in the [compact version](https://huggingface.co/qdrant/bge-small-en-v1.5-onnx-q), downloaded once without an account | [Hugging Face](https://huggingface.co/BAAI/bge-small-en-v1.5) |
 | PostgreSQL 17 with pgvector (`pgvector/pgvector:pg17` image) | Open source under the PostgreSQL licence, runs locally | [PostgreSQL](https://www.postgresql.org/about/licence/), [pgvector](https://github.com/pgvector/pgvector/blob/master/LICENSE) |
-| Python and npm packages (Phases 1 to 3) | All open source and run locally. Mostly MIT, BSD, ISC and Apache 2.0. Exceptions: `psycopg` (LGPL 3.0), and a few build and test tools (MPL 2.0) | Licence metadata of the installed packages |
+| Python and npm packages (Phases 1 to 4) | All open source and run locally. Mostly MIT, BSD, ISC and Apache 2.0. Exceptions: `psycopg` (LGPL 3.0), and a few build and test tools (MPL 2.0) | Licence metadata of the installed packages |
 
 ## Optional: Gemini free tier
 

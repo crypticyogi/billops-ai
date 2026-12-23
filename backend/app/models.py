@@ -9,6 +9,7 @@ from decimal import Decimal
 from typing import Any
 from uuid import UUID, uuid4
 
+from pgvector.sqlalchemy import Vector
 from sqlalchemy import (
     CheckConstraint,
     DateTime,
@@ -122,6 +123,25 @@ class ExchangeRate(Base):
     rate_to_eur: Mapped[Decimal] = mapped_column(Numeric(18, 8))
 
 
+class PolicySection(Base):
+    """One section of a policy document, with the vector used to search by meaning."""
+
+    __tablename__ = "policy_sections"
+    __table_args__ = (UniqueConstraint("policy_id", "section_number"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    policy_id: Mapped[str] = mapped_column(String(20))
+    policy_title: Mapped[str] = mapped_column(String(200))
+    section_number: Mapped[int]
+    heading: Mapped[str] = mapped_column(String(200))
+    content: Mapped[str] = mapped_column(Text)
+    embedding: Mapped[list[float]] = mapped_column(Vector(384))
+
+    @property
+    def source(self) -> str:
+        return f"{self.policy_id} §{self.section_number}"
+
+
 class AgentRun(Base):
     """One question to the assistant and its outcome."""
 
@@ -140,6 +160,9 @@ class AgentRun(Base):
     error: Mapped[str | None] = mapped_column(Text)
     # Amounts in the answer that no tool returned. Null while the run is not completed.
     unverified_amounts: Mapped[list[str] | None] = mapped_column(JSONB(none_as_null=True))
+    # Policy sections the model was given, and cited sources it was not given.
+    sources: Mapped[list[str] | None] = mapped_column(JSONB(none_as_null=True))
+    unverified_sources: Mapped[list[str] | None] = mapped_column(JSONB(none_as_null=True))
     duration_ms: Mapped[int | None]
 
     steps: Mapped[list["AgentStep"]] = relationship(order_by="AgentStep.step_number")

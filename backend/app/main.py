@@ -9,8 +9,9 @@ from fastapi.responses import JSONResponse
 from app.agent.llm import build_model
 from app.config import Settings
 from app.db import build_engine
+from app.embeddings import SearchNotReadyError
 from app.logs import RequestLogMiddleware, configure_logging
-from app.routes import agent, billing, health
+from app.routes import agent, billing, health, policies
 from app.services.billing import MissingExchangeRateError, NotFoundError
 
 
@@ -20,6 +21,10 @@ def not_found(_: Request, error: Exception) -> JSONResponse:
 
 def missing_rate(_: Request, error: Exception) -> JSONResponse:
     return JSONResponse({"detail": str(error)}, status_code=422)
+
+
+def search_not_ready(_: Request, error: Exception) -> JSONResponse:
+    return JSONResponse({"detail": str(error)}, status_code=503)
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -39,7 +44,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.add_middleware(RequestLogMiddleware)
     app.add_exception_handler(NotFoundError, not_found)
     app.add_exception_handler(MissingExchangeRateError, missing_rate)
+    app.add_exception_handler(SearchNotReadyError, search_not_ready)
     app.include_router(health.router)
     app.include_router(billing.router)
     app.include_router(agent.router)
+    app.include_router(policies.router)
     return app

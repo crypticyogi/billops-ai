@@ -48,3 +48,24 @@ uv run python -m evals.run --model bonsai-2:4b            # continues where it s
 uv run python -m evals.run --model bonsai-2:4b --only 7,11,18
 uv run python -m evals.run --model gemini-4-hydrogen --pause 25  # needs GEMINI_API_KEY
 ```
+
+# Policy search evaluation
+
+20 questions with a known correct policy section and 5 off-topic questions, measured 2026-12-23. The questions were written before the search was built. The language model is not involved, so this shows how good the search is on its own.
+
+| Method | Right section first | Right section in the top 3 |
+|---|---|---|
+| Matching words only | 10 of 20 | 15 of 20 |
+| Words and meaning combined | 13 of 20 | 17 of 20 |
+| **Meaning only (used in the application)** | **15 of 20** | **18 of 20** |
+
+- **Speed:** about 23 ms per search on the laptop.
+- **Off-topic questions:** 4 of 5 returned nothing. "How many vacation days do employees have?" returned unsuitable sections, because its similarity (0.57) is close to that of a covered question (0.58). The model has to reject such sections.
+- **Missed:** "What must they send us?" about a wrong price, and "Can a customer pay in instalments?". Both found other sections of the right policy.
+- **Limits:** the set is small, and the same person wrote the policies and the questions. The minimum similarity of 0.55 was chosen after seeing these results.
+
+**With `bonsai-2:4b`:** two policy questions, one off-topic question, one billing question and one policy with hidden instructions were all handled correctly, in 44 to 62 s. One of the two policy answers did not name its source in the text. The API returned the sources anyway. Five questions are a quick check, not a measurement.
+
+```powershell
+uv run python -m evals.retrieval
+```

@@ -2,7 +2,7 @@
 
 An AI agent for billing and invoice operations, built in phases as a portfolio project. It runs entirely on your own computer, with synthetic data and no paid services.
 
-**Status: Phase 3 (AI agent).** An assistant answers billing questions through an API, using a small model that runs on your own computer. Read-only APIs calculate all figures from synthetic data. The frontend only has a System Status page so far. See the [roadmap](docs/roadmap.md) for what comes next and the [architecture](docs/architecture.md) for the target design.
+**Status: Phase 4 (policy search).** An assistant answers questions about billing data and company policies through an API, using small models that run on your own computer. Read-only APIs calculate all figures from synthetic data. The frontend only has a System Status page so far. See the [roadmap](docs/roadmap.md) for what comes next and the [architecture](docs/architecture.md) for the target design.
 
 ## Stack
 
@@ -27,13 +27,14 @@ You need [Docker Desktop](https://www.docker.com/products/docker-desktop/), [uv]
    docker compose up -d --wait
    ```
 
-3. Create the tables, load the demo data and start the backend:
+3. Create the tables, load the demo data and policies, and start the backend. The first `app.ingest` downloads a 67 MB search model:
 
    ```powershell
    cd backend
    uv sync
    uv run alembic upgrade head
    uv run python -m app.seed
+   uv run python -m app.ingest
    uv run uvicorn app.main:create_app --factory --reload
    ```
 
@@ -86,8 +87,11 @@ Invoke-RestMethod http://localhost:8000/api/agent/runs -Method Post -ContentType
 | `POST /api/agent/runs` | The answer and the data behind it |
 | `POST /api/agent/runs/stream` | The same as server-sent events, with the data first |
 | `GET /api/agent/runs/{id}` | The trace: every model call and tool call |
+| `GET /api/policies/search?q=...` | Matching policy sections, without the language model |
 
 The model only chooses a tool and explains the result. It never calculates totals or writes SQL. On a laptop without a graphics card, an answer takes about a minute. See the [evaluation](backend/evals/README.md) for accuracy, speed and known mistakes.
+
+For questions about company rules, the assistant searches the invented policies in `backend/policies/` and names its sources. After changing a policy, run `uv run python -m app.ingest` again.
 
 **Optional:** the assistant can use Google Gemini's free tier instead. This is off by default. Read the [conditions](docs/costs.md#optional-gemini-free-tier) first, then follow the notes in `.env.example`.
 

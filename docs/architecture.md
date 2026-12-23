@@ -46,7 +46,7 @@ flowchart LR
     M -->|no tool requested| A[Answer]
 ```
 
-- **Tools:** five read-only wrappers around the billing service. Pydantic validates the arguments. Errors go back to the model, so it can correct itself.
+- **Tools:** six read-only wrappers around the billing and policy services. Pydantic validates the arguments. Errors go back to the model, so it can correct itself.
 - **Limits:** at most four model calls per question, three tool calls per turn, and one time limit for the whole run.
 - **Date:** the backend sets `as_of`. The model has no way to choose it.
 - **Amount check:** amounts in the answer that no tool returned are listed as `unverified_amounts`. This catches invented or miscalculated amounts, but not a correct amount attached to the wrong customer.
@@ -54,6 +54,21 @@ flowchart LR
 - **Long lists:** the model sees the first five rows and the total number. The user gets all requested rows.
 - **Data before text:** `POST /api/agent/runs/stream` sends each tool result as soon as it exists. The written answer follows, because the local model needs much longer for it.
 - **Model choice:** the local model is the default. Gemini is an optional setting behind the same small interface.
+
+## Policy search (RAG)
+
+```mermaid
+flowchart LR
+    F[Policy files] -->|app.ingest| E[Vectors] --> DB[(pgvector)]
+    Q[Question] --> V[Vector] --> DB
+    DB --> S[Best three sections] --> M[Model] --> A[Answer with sources]
+```
+
+- **Documents:** ten invented policies in [backend/policies/](../backend/policies/), stored as one row per section.
+- **Search:** a small model on this computer turns text into vectors. PostgreSQL compares the question with every section.
+- **Sources:** they come from the search results, not from the model. Sources in the answer that the search did not return are listed as `unverified_sources`.
+- **Hidden instructions:** the prompt tells the model to ignore instructions inside policy text. That alone is not reliable, so the real protection is that no tool can change or send anything.
+- **Known gap:** plain numbers in answers, such as a number of days, are not checked against the policy text.
 
 ## Data model
 
@@ -77,6 +92,7 @@ The billing rules are listed at the top of [billing.py](../backend/app/services/
 | Convert and round each invoice, then add up | Every report gives the same total | Can differ by cents from converting one large sum |
 | A missing exchange rate is an error | Better than a total that is silently wrong | The whole report fails until the rate is added |
 | One PostgreSQL database with pgvector | No second data store to run or keep in sync | Fewer features than a dedicated vector database |
+| Search by meaning only, no keyword search | Measured: adding keywords made the results [worse](../backend/evals/README.md) | Rare exact terms could be missed in a larger collection |
 | Exact vector search | An approximate index gains nothing with about 10 policies | Would need revisiting at large scale |
 | Ollama's own client, without the LangChain wrapper | One time limit covers the whole reply, and there is less code to explain | Switching model providers means writing a small class |
 | Small local model (4B, heavily compressed) | Fits in the memory of a normal laptop | Answers take about a minute without a graphics card |
