@@ -47,9 +47,11 @@ def engine(test_settings: Settings, alembic_config: Config) -> Iterator[Engine]:
 @pytest.fixture
 def session(engine: Engine) -> Iterator[Session]:
     """A session whose changes are rolled back, so tests cannot affect each other."""
-    with Session(engine) as session:
-        yield session
-        session.rollback()
+    with engine.connect() as connection, connection.begin() as transaction:
+        # Code under test may commit. That only releases a savepoint, not this transaction.
+        with Session(connection, join_transaction_mode="create_savepoint") as session:
+            yield session
+        transaction.rollback()
 
 
 @pytest.fixture

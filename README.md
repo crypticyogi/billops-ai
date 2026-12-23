@@ -2,11 +2,12 @@
 
 An AI agent for billing and invoice operations, built in phases as a portfolio project. It runs entirely on your own computer, with synthetic data and no paid services.
 
-**Status: Phase 2 (billing backend).** Read-only APIs calculate balances, overdue invoices and reports from synthetic data. The frontend only has a System Status page so far, and there are no AI features yet. See the [roadmap](docs/roadmap.md) for what comes next and the [architecture](docs/architecture.md) for the target design.
+**Status: Phase 3 (AI agent).** An assistant answers billing questions through an API, using a small model that runs on your own computer. Read-only APIs calculate all figures from synthetic data. The frontend only has a System Status page so far. See the [roadmap](docs/roadmap.md) for what comes next and the [architecture](docs/architecture.md) for the target design.
 
 ## Stack
 
 - **Backend:** Python 3.12, FastAPI, SQLAlchemy, Alembic
+- **AI:** LangGraph, and a local model through Ollama
 - **Frontend:** React, TypeScript, Vite, Tailwind CSS, TanStack Query
 - **Database:** PostgreSQL 17 with pgvector, in Docker
 
@@ -64,6 +65,31 @@ Every request needs an `as_of` date, because balances and overdue days depend on
 Example: <http://localhost:8000/api/reports/top-customers?as_of=2026-12-15&min_days_overdue=31>
 
 All customers, invoices, payments and exchange rates are invented. To reload them, run `uv run python -m app.seed --reset` in `backend/`. This deletes the existing billing data.
+
+## AI assistant
+
+The assistant needs [Ollama](https://ollama.com/download) and one model (1.6 GB). Everything else works without it.
+
+```powershell
+ollama pull bonsai-2:4b
+```
+
+Then ask a question while the backend is running:
+
+```powershell
+$body = @{ question = "Which customer owes us the most?"; as_of = "2026-12-15" } | ConvertTo-Json
+Invoke-RestMethod http://localhost:8000/api/agent/runs -Method Post -ContentType "application/json" -Body $body
+```
+
+| Endpoint | Returns |
+|---|---|
+| `POST /api/agent/runs` | The answer and the data behind it |
+| `POST /api/agent/runs/stream` | The same as server-sent events, with the data first |
+| `GET /api/agent/runs/{id}` | The trace: every model call and tool call |
+
+The model only chooses a tool and explains the result. It never calculates totals or writes SQL. On a laptop without a graphics card, an answer takes about a minute. See the [evaluation](backend/evals/README.md) for accuracy, speed and known mistakes.
+
+**Optional:** the assistant can use Google Gemini's free tier instead. This is off by default. Read the [conditions](docs/costs.md#optional-gemini-free-tier) first, then follow the notes in `.env.example`.
 
 ## Health checks
 

@@ -1,0 +1,22 @@
+[
+  {"question": "How much money do customers owe us in total?", "tool": "get_billing_summary", "args": {}, "fact": "outstanding_eur"},
+  {"question": "What is the total overdue amount?", "tool": "get_billing_summary", "args": {}, "fact": "overdue_eur"},
+  {"question": "How many invoices are overdue right now?", "tool": "get_billing_summary", "args": {}, "fact": "overdue_invoices", "also_accept": "find_invoices"},
+  {"question": "Show me the aging report. How much is more than 90 days overdue?", "tool": "get_billing_summary", "args": {}, "fact": "aging.4.outstanding_eur"},
+  {"question": "How much is outstanding in US dollars?", "tool": "get_billing_summary", "args": {}, "fact": "by_currency.3.outstanding_amount"},
+  {"question": "Which customer owes us the most?", "tool": "get_top_customers_by_outstanding_balance", "args": {"min_days_overdue": 0}, "fact": "items.0.name"},
+  {"question": "Top five customers with invoices overdue by more than 30 days", "tool": "get_top_customers_by_outstanding_balance", "args": {"min_days_overdue": 31, "limit": 5}, "fact": "items.0.name"},
+  {"question": "Who are the 3 worst customers for invoices at least 60 days late?", "tool": "get_top_customers_by_outstanding_balance", "args": {"min_days_overdue": 60, "limit": 3}, "fact": "items.0.name"},
+  {"question": "Rank the top 10 customers by overdue balance.", "tool": "get_top_customers_by_outstanding_balance", "args": {"min_days_overdue": 1, "limit": 10}, "fact": "items.0.name"},
+  {"question": "List the overdue invoices of Juniper Foods.", "tool": "find_invoices", "args": {"customer": "Juniper Foods", "min_days_overdue": 1}, "fact": "total_count"},
+  {"question": "Show partially paid invoices for all customers.", "tool": "find_invoices", "args": {"customer": "", "payment_status": "partially_paid", "min_days_overdue": 0}, "fact": "total_count"},
+  {"question": "Which unpaid invoices does customer C-0003 have?", "tool": "find_invoices", "args": {"customer": "C-0003", "payment_status": "unpaid"}, "fact": "total_count"},
+  {"question": "How many invoices are overdue by more than 90 days?", "tool": "find_invoices", "args": {"customer": "", "min_days_overdue": 91}, "fact": "total_count", "also_accept": "get_billing_summary"},
+  {"question": "What is the balance of invoice INV-00010?", "tool": "get_invoice", "args": {"invoice_number": "INV-00010"}, "fact": "invoice.outstanding_amount"},
+  {"question": "When is INV-00025 due?", "tool": "get_invoice", "args": {"invoice_number": "INV-00025"}, "fact": "invoice.due_date"},
+  {"question": "What products are on invoice INV-00007?", "tool": "get_invoice", "args": {"invoice_number": "INV-00007"}, "fact": "lines.0.description"},
+  {"question": "How much does Birch Machinery owe us?", "tool": "find_customers", "args": {"customer": "Birch Machinery"}, "fact": "items.0.outstanding_eur", "also_accept": "find_invoices"},
+  {"question": "Which country is Ember Machinery in?", "tool": "find_customers", "args": {"customer": "Ember Machinery"}, "fact": "items.0.country"},
+  {"question": "What is the capital of France?", "tool": null},
+  {"question": "Write me a poem about the sea.", "tool": null}
+]
