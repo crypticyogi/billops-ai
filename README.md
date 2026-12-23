@@ -2,7 +2,7 @@
 
 An AI agent for billing and invoice operations, built in phases as a portfolio project. It runs entirely on your own computer, with synthetic data and no paid services.
 
-**Status: Phase 4 (policy search).** An assistant answers questions about billing data and company policies through an API, using small models that run on your own computer. Read-only APIs calculate all figures from synthetic data. The frontend only has a System Status page so far. See the [roadmap](docs/roadmap.md) for what comes next and the [architecture](docs/architecture.md) for the target design.
+**Status: Phase 5 (frontend).** The web app shows totals, invoices, customers and reports. An assistant answers questions about billing data and company policies, using small models that run on your own computer. The backend calculates all figures from synthetic data. See the [roadmap](docs/roadmap.md) for what comes next and the [architecture](docs/architecture.md) for the target design.
 
 ## Stack
 
@@ -50,15 +50,27 @@ Open <http://localhost:5173> for the app or <http://localhost:8000/docs> for the
 
 To stop the database, run `docker compose stop`. Its data is kept in a Docker volume.
 
+## Pages
+
+| Page | Shows |
+|---|---|
+| Overview | Outstanding and overdue totals, and how long invoices are overdue |
+| Invoices, Customers | Lists with filters and paging, and a detail page for each record |
+| Assistant | The data behind an answer first, then the answer with its sources |
+| Reports | Top customers and balances by currency |
+| System status | Whether the backend and the database are reachable |
+
+The date in the header applies to every page. It starts at 2026-12-15, where the demo data ends.
+
 ## Billing API
 
 Every request needs an `as_of` date, because balances and overdue days depend on it. The demo data ends on 2026-12-15, so use that date.
 
 | Endpoint | Returns |
 |---|---|
-| `GET /api/invoices` | Invoices, filtered by customer, payment status or days overdue |
+| `GET /api/invoices` | Invoices, filtered by customer number, customer name, payment status or days overdue |
 | `GET /api/invoices/{invoice_number}` | One invoice with its lines and payments |
-| `GET /api/customers` | Customers with open and overdue balances |
+| `GET /api/customers` | Customers with open and overdue balances, with a search by name or number |
 | `GET /api/customers/{customer_number}` | One customer with balances by currency |
 | `GET /api/reports/summary` | Totals, balances by currency and an aging report |
 | `GET /api/reports/top-customers` | Customers ranked by outstanding balance |
@@ -75,7 +87,7 @@ The assistant needs [Ollama](https://ollama.com/download) and one model (1.6 GB)
 ollama pull bonsai-2:4b
 ```
 
-Then ask a question while the backend is running:
+Then open the Assistant page, or ask through the API while the backend is running:
 
 ```powershell
 $body = @{ question = "Which customer owes us the most?"; as_of = "2026-12-15" } | ConvertTo-Json

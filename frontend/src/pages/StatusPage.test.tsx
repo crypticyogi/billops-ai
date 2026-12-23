@@ -1,19 +1,8 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, render, screen } from '@testing-library/react'
-import { MemoryRouter } from 'react-router'
+import { cleanup, screen } from '@testing-library/react'
 import { afterEach, expect, test, vi } from 'vitest'
-import App from '../App.tsx'
+import { renderApp } from '../test/renderApp.tsx'
 
-function renderWithFetch(fetchMock: typeof fetch) {
-  vi.stubGlobal('fetch', fetchMock)
-  render(
-    <QueryClientProvider client={new QueryClient()}>
-      <MemoryRouter>
-        <App />
-      </MemoryRouter>
-    </QueryClientProvider>,
-  )
-}
+const renderWithFetch = (fetchMock: typeof fetch) => renderApp('/status', fetchMock)
 
 afterEach(() => {
   cleanup()

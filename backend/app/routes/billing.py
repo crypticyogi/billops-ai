@@ -25,6 +25,10 @@ Offset = Annotated[int, Query(ge=0)]
 MinDaysOverdue = Annotated[
     int, Query(ge=0, le=36500, description='Inclusive: use 31 for "more than 30 days"')
 ]
+CustomerSearch = Annotated[
+    str | None,
+    Query(min_length=1, max_length=200, description="Part of the name, or the exact number"),
+]
 
 
 @router.get("/invoices")
@@ -32,6 +36,7 @@ def list_invoices(
     session: DbSession,
     as_of: AsOf,
     customer_number: str | None = None,
+    customer_search: CustomerSearch = None,
     payment_status: schemas.PaymentStatus | None = None,
     min_days_overdue: MinDaysOverdue = 0,
     limit: Limit = 50,
@@ -41,6 +46,7 @@ def list_invoices(
         session,
         as_of,
         customer_number=customer_number,
+        customer_search=customer_search,
         payment_status=payment_status,
         min_days_overdue=min_days_overdue,
         limit=limit,
@@ -55,9 +61,13 @@ def get_invoice(session: DbSession, invoice_number: str, as_of: AsOf) -> schemas
 
 @router.get("/customers")
 def list_customers(
-    session: DbSession, as_of: AsOf, limit: Limit = 50, offset: Offset = 0
+    session: DbSession,
+    as_of: AsOf,
+    search: CustomerSearch = None,
+    limit: Limit = 50,
+    offset: Offset = 0,
 ) -> schemas.CustomerPage:
-    return billing.list_customers(session, as_of, limit=limit, offset=offset)
+    return billing.list_customers(session, as_of, search=search, limit=limit, offset=offset)
 
 
 @router.get("/customers/{customer_number}")

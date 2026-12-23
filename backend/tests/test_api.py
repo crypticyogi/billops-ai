@@ -77,6 +77,26 @@ def test_invoice_filters(client: TestClient, seeded: Session) -> None:
     assert {i["customer_number"] for i in page["items"]} == {customer}
 
 
+def test_customer_search(client: TestClient, seeded: Session) -> None:
+    def names(search: str) -> set[str]:
+        params = {**AS_OF, "search": search, "limit": 200}
+        return {c["name"] for c in client.get("/api/customers", params=params).json()["items"]}
+
+    everyone = client.get("/api/customers", params={**AS_OF, "limit": 200}).json()["items"]
+    expected = {c["name"] for c in everyone if "textiles" in c["name"].lower()}
+    assert expected
+    assert len(expected) < len(everyone)
+    assert names("TEXTILES") == expected
+    assert names(everyone[0]["customer_number"]) == {everyone[0]["name"]}
+    assert names("no such customer") == set()
+
+    params = {**AS_OF, "customer_search": "textiles", "limit": 200}
+    invoices = client.get("/api/invoices", params=params).json()
+    assert invoices["total_count"] == len(invoices["items"])
+    assert {i["customer_name"] for i in invoices["items"]} <= expected
+    assert invoices["items"]
+
+
 def test_details(client: TestClient, seeded: Session) -> None:
     invoice = client.get("/api/invoices/INV-00001", params=AS_OF).json()
     assert invoice["lines"]
