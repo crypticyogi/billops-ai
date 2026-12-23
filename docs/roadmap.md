@@ -7,8 +7,8 @@ Each phase needs the owner's approval before it starts.
 | 1. Foundation | Repo, database, backend and frontend skeletons, health checks, basic CI | Done |
 | 2. Billing backend | Schema, migrations, synthetic data, billing APIs, database tests | Done |
 | 3. AI agent | Local model evaluation, LangGraph workflow, tools, tracing | Done |
-| 4. RAG | Policy ingestion, embeddings, retrieval, citations | **In progress** |
-| 5. Frontend | Overview, invoices, customers, AI assistant, reports | Not started |
+| 4. RAG | Policy ingestion, embeddings, retrieval, citations | Done |
+| 5. Frontend | Overview, invoices, customers, AI assistant, reports | **In progress** |
 | 6. Human approval | Reminder drafts, approvals, audit log, simulated outbox | Not started |
 | 7. Production engineering | Evaluation, app Dockerfiles, full documentation, demo video | Not started |
 
@@ -82,4 +82,16 @@ Goal: answer questions about company rules from policy documents, and name the s
 - [x] **Search:** local vectors in PostgreSQL, measured separately from the language model.
 - [x] **Assistant:** a sixth tool, with sources taken from the search results.
 - [x] **Safety:** a test with hidden instructions inside a policy.
+- [x] **CI passes on GitHub.**
+
+## Phase 5
+
+Goal: use everything built so far in the browser, without any calculation in the frontend.
+
+- [x] **Overview:** outstanding and overdue totals, and an aging chart.
+- [x] **Invoices and customers:** lists with filters and paging, and detail pages.
+- [x] **AI assistant:** the data first, then the answer with its sources. Waiting state, errors and warnings.
+- [x] **Reports:** top customers and balances by currency.
+- [x] **API:** customer search by name for the invoice and customer lists.
+- [x] **Tests:** simulated replies, so no language model is needed.
 - [ ] **CI passes on GitHub** after an approved push.

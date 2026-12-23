@@ -70,6 +70,17 @@ flowchart LR
 - **Hidden instructions:** the prompt tells the model to ignore instructions inside policy text. That alone is not reliable, so the real protection is that no tool can change or send anything.
 - **Known gap:** plain numbers in answers, such as a number of days, are not checked against the policy text.
 
+## Frontend
+
+The code is in [frontend/src/](../frontend/src/).
+
+- **Money stays text:** amounts arrive as text, and the frontend only adds separators. Totals always come from the backend. Numbers are used only for the length of chart bars.
+- **One date:** the `as_of` date in the header applies to every page. It returns to 2026-12-15 after a reload.
+- **Filters in the URL:** the back button and bookmarks work. Filtering and paging happen in the database.
+- **Shared tables:** the pages and the assistant show billing data with the same components.
+- **Assistant stream:** the page reads `POST /api/agent/runs/stream` with `fetch`, because the browser's `EventSource` only supports GET. If the connection breaks, the data that already arrived stays visible.
+- **Switching pages:** the current question is held above the pages, so it continues in the background. A reload loses it.
+
 ## Data model
 
 ```mermaid
@@ -97,6 +108,7 @@ The billing rules are listed at the top of [billing.py](../backend/app/services/
 | Ollama's own client, without the LangChain wrapper | One time limit covers the whole reply, and there is less code to explain | Switching model providers means writing a small class |
 | Small local model (4B, heavily compressed) | Fits in the memory of a normal laptop | Answers take about a minute without a graphics card |
 | Local LLM through Ollama | No cost, and data stays on the machine | Slower and less accurate than large hosted models |
+| Aging chart without a chart library | Five bars need only HTML and CSS, and the chart is also a readable table | A more complex chart would need a library |
 | Synchronous SQLAlchemy | Simple and reliable on Windows; FastAPI uses worker threads | Lower ceiling for concurrent requests |
 | Approvals in our own table, not a paused LangGraph run | One source of truth that is easy to audit | The agent does not resume automatically after approval |
 
