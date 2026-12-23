@@ -7,7 +7,7 @@ flowchart TD
     UI[React frontend] -->|HTTP and server-sent events| API[FastAPI routes]
     API --> SVC[Services: business rules and calculations]
     API --> AGENT[LangGraph agent]
-    AGENT <--> LLM[Local LLM via Ollama]
+    AGENT <--> LLM[Local LLM via Ollama, or optionally Gemini]
     AGENT --> TOOLS[Typed tools]
     TOOLS --> SVC
     SVC --> DB[(PostgreSQL and pgvector)]
@@ -29,10 +29,31 @@ The dashboard and the agent call the same services, so they cannot disagree abou
 ## Example: "Top five customers with invoices overdue by more than 30 days"
 
 1. The browser posts the question and the backend creates an agent run.
-2. The LLM requests a tool, such as `get_top_customers_by_outstanding_balance(as_of="2026-12-15", min_days_overdue=31, limit=5)`.
+2. The LLM requests a tool, such as `get_top_customers_by_outstanding_balance(min_days_overdue=31, limit=5)`.
 3. Pydantic validates the arguments, the service runs a parameterised query, and the call is logged.
 4. The LLM receives the result and writes an explanation.
 5. The UI shows that text beside a table built directly from the tool result.
+
+## Agent
+
+The code is in [backend/app/agent/](../backend/app/agent/).
+
+```mermaid
+flowchart LR
+    Q[Question] --> M[call_model]
+    M -->|tool requested| T[run_tools]
+    T --> M
+    M -->|no tool requested| A[Answer]
+```
+
+- **Tools:** five read-only wrappers around the billing service. Pydantic validates the arguments. Errors go back to the model, so it can correct itself.
+- **Limits:** at most four model calls per question, three tool calls per turn, and one time limit for the whole run.
+- **Date:** the backend sets `as_of`. The model has no way to choose it.
+- **Amount check:** amounts in the answer that no tool returned are listed as `unverified_amounts`. This catches invented or miscalculated amounts, but not a correct amount attached to the wrong customer.
+- **Traces:** every model call and tool call is saved in `agent_runs` and `agent_steps`. No cloud tracing service is used.
+- **Long lists:** the model sees the first five rows and the total number. The user gets all requested rows.
+- **Data before text:** `POST /api/agent/runs/stream` sends each tool result as soon as it exists. The written answer follows, because the local model needs much longer for it.
+- **Model choice:** the local model is the default. Gemini is an optional setting behind the same small interface.
 
 ## Data model
 
@@ -57,6 +78,8 @@ The billing rules are listed at the top of [billing.py](../backend/app/services/
 | A missing exchange rate is an error | Better than a total that is silently wrong | The whole report fails until the rate is added |
 | One PostgreSQL database with pgvector | No second data store to run or keep in sync | Fewer features than a dedicated vector database |
 | Exact vector search | An approximate index gains nothing with about 10 policies | Would need revisiting at large scale |
+| Ollama's own client, without the LangChain wrapper | One time limit covers the whole reply, and there is less code to explain | Switching model providers means writing a small class |
+| Small local model (4B, heavily compressed) | Fits in the memory of a normal laptop | Answers take about a minute without a graphics card |
 | Local LLM through Ollama | No cost, and data stays on the machine | Slower and less accurate than large hosted models |
 | Synchronous SQLAlchemy | Simple and reliable on Windows; FastAPI uses worker threads | Lower ceiling for concurrent requests |
 | Approvals in our own table, not a paused LangGraph run | One source of truth that is easy to audit | The agent does not resume automatically after approval |

@@ -4,10 +4,23 @@ Only facts are stored. Paid, partially paid and overdue depend on the date you
 ask about, so app/services/billing.py derives them.
 """
 
-from datetime import date
+from datetime import date, datetime
 from decimal import Decimal
+from typing import Any
+from uuid import UUID, uuid4
 
-from sqlalchemy import CheckConstraint, ForeignKey, MetaData, Numeric, String, UniqueConstraint
+from sqlalchemy import (
+    CheckConstraint,
+    DateTime,
+    ForeignKey,
+    MetaData,
+    Numeric,
+    String,
+    Text,
+    UniqueConstraint,
+    func,
+)
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 Money = Numeric(14, 2)
@@ -107,3 +120,46 @@ class ExchangeRate(Base):
     currency: Mapped[str] = mapped_column(String(3), primary_key=True)
     rate_date: Mapped[date] = mapped_column(primary_key=True)
     rate_to_eur: Mapped[Decimal] = mapped_column(Numeric(18, 8))
+
+
+class AgentRun(Base):
+    """One question to the assistant and its outcome."""
+
+    __tablename__ = "agent_runs"
+    __table_args__ = (
+        CheckConstraint("status IN ('running', 'completed', 'failed')", name="status"),
+    )
+
+    id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    question: Mapped[str] = mapped_column(Text)
+    as_of: Mapped[date]
+    model: Mapped[str] = mapped_column(String(100))
+    status: Mapped[str] = mapped_column(String(10), default="running")
+    answer: Mapped[str | None] = mapped_column(Text)
+    error: Mapped[str | None] = mapped_column(Text)
+    # Amounts in the answer that no tool returned. Null while the run is not completed.
+    unverified_amounts: Mapped[list[str] | None] = mapped_column(JSONB(none_as_null=True))
+    duration_ms: Mapped[int | None]
+
+    steps: Mapped[list["AgentStep"]] = relationship(order_by="AgentStep.step_number")
+
+
+class AgentStep(Base):
+    """One model call or tool call within a run."""
+
+    __tablename__ = "agent_steps"
+    __table_args__ = (
+        UniqueConstraint("run_id", "step_number"),
+        CheckConstraint("kind IN ('model', 'tool')", name="kind"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    run_id: Mapped[UUID] = mapped_column(ForeignKey("agent_runs.id"))
+    step_number: Mapped[int]
+    kind: Mapped[str] = mapped_column(String(10))
+    name: Mapped[str] = mapped_column(String(100))
+    input: Mapped[dict[str, Any] | None] = mapped_column(JSONB(none_as_null=True))
+    output: Mapped[dict[str, Any] | None] = mapped_column(JSONB(none_as_null=True))
+    error: Mapped[str | None] = mapped_column(Text)
+    duration_ms: Mapped[int]

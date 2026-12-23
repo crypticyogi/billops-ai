@@ -26,6 +26,7 @@ from sqlalchemy import (
     cast,
     func,
     literal,
+    or_,
     select,
     type_coerce,
 )
@@ -107,6 +108,13 @@ def _invoice_balances(session: Session, as_of: date) -> Subquery:
     )
 
 
+def _matches_customer(
+    search: str, number: ColumnElement[str], name: ColumnElement[str]
+) -> ColumnElement[bool]:
+    """Exact customer number, or part of the name. Upper and lower case do not matter."""
+    return or_(func.lower(number) == search.lower(), name.icontains(search, autoescape=True))
+
+
 def _require_exchange_rates(session: Session, as_of: date) -> None:
     has_rate = (
         select(ExchangeRate.currency)
@@ -135,6 +143,7 @@ def list_invoices(
     as_of: date,
     *,
     customer_number: str | None = None,
+    customer_search: str | None = None,
     payment_status: schemas.PaymentStatus | None = None,
     min_days_overdue: int = 0,
     limit: int = 50,
@@ -144,17 +153,28 @@ def list_invoices(
     query = select(balances)
     if customer_number is not None:
         query = query.where(balances.c.customer_number == customer_number)
+    if customer_search is not None:
+        query = query.where(
+            _matches_customer(customer_search, balances.c.customer_number, balances.c.customer_name)
+        )
     if payment_status is not None:
         query = query.where(balances.c.payment_status == payment_status)
     if min_days_overdue > 0:
         query = query.where(balances.c.days_overdue >= min_days_overdue)
 
-    total = session.scalar(select(func.count()).select_from(query.subquery())) or 0
+    matches = query.subquery()
+    count, outstanding = session.execute(
+        select(
+            func.count(), _money(func.coalesce(func.sum(matches.c.outstanding_eur), 0))
+        ).select_from(matches)
+    ).one()
     rows = session.execute(
         query.order_by(balances.c.due_date, balances.c.invoice_number).limit(limit).offset(offset)
     )
     items = [schemas.InvoiceSummary(**row) for row in rows.mappings()]
-    return schemas.InvoicePage(as_of=as_of, total_count=total, items=items)
+    return schemas.InvoicePage(
+        as_of=as_of, total_count=count, total_outstanding_eur=outstanding, items=items
+    )
 
 
 def get_invoice(session: Session, invoice_number: str, as_of: date) -> schemas.InvoiceDetail:
@@ -212,13 +232,16 @@ def _customer_balances(session: Session, as_of: date) -> Subquery:
 
 
 def list_customers(
-    session: Session, as_of: date, *, limit: int = 50, offset: int = 0
+    session: Session, as_of: date, *, search: str | None = None, limit: int = 50, offset: int = 0
 ) -> schemas.CustomerPage:
     customers = _customer_balances(session, as_of)
-    total = session.scalar(select(func.count()).select_from(Customer)) or 0
-    rows = session.execute(
-        select(customers).order_by(customers.c.customer_number).limit(limit).offset(offset)
-    )
+    query = select(customers)
+    if search is not None:
+        query = query.where(
+            _matches_customer(search, customers.c.customer_number, customers.c.name)
+        )
+    total = session.scalar(select(func.count()).select_from(query.subquery())) or 0
+    rows = session.execute(query.order_by(customers.c.customer_number).limit(limit).offset(offset))
     items = [schemas.CustomerBalance(**row) for row in rows.mappings()]
     return schemas.CustomerPage(as_of=as_of, total_count=total, items=items)
 

@@ -31,6 +31,7 @@ class InvoiceSummary(BaseModel):
 class InvoicePage(BaseModel):
     as_of: date
     total_count: int
+    total_outstanding_eur: Decimal  # all matching invoices, not only this page
     items: list[InvoiceSummary]
 
 

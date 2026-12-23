@@ -5,8 +5,8 @@ Each phase needs the owner's approval before it starts.
 | Phase | Scope | Status |
 |---|---|---|
 | 1. Foundation | Repo, database, backend and frontend skeletons, health checks, basic CI | Done |
-| 2. Billing backend | Schema, migrations, synthetic data, billing APIs, database tests | **In progress** |
-| 3. AI agent | Local model comparison, LangGraph workflow, tools, tracing | Not started |
+| 2. Billing backend | Schema, migrations, synthetic data, billing APIs, database tests | Done |
+| 3. AI agent | Local model evaluation, LangGraph workflow, tools, tracing | **In progress** |
 | 4. RAG | Policy ingestion, embeddings, retrieval, citations | Not started |
 | 5. Frontend | Overview, invoices, customers, AI assistant, reports | Not started |
 | 6. Human approval | Reminder drafts, approvals, audit log, simulated outbox | Not started |
@@ -58,6 +58,18 @@ Goal: correct billing figures from synthetic data, through read-only APIs. The a
 - [x] **Services:** balances, payment status, days overdue, EUR conversion, aging and top customers.
 - [x] **APIs:** invoices, customers, summary and top customers.
 - [x] **Tests:** run against a separate PostgreSQL test database that is built with the migrations.
-- [ ] **CI passes on GitHub** after an approved push.
+- [x] **CI passes on GitHub.**
 
 Not included yet: user roles (Phase 6) and any endpoint that changes data.
+
+## Phase 3
+
+Goal: answer billing questions in plain language, with every figure taken from the billing service.
+
+- [x] **Tools:** five read-only wrappers around the billing service.
+- [x] **Agent:** LangGraph loop with step and time limits, and a check for invented amounts.
+- [x] **Tracing:** every model and tool call is stored in PostgreSQL.
+- [x] **APIs:** ask a question, ask with streamed progress, and read a trace.
+- [x] **Evaluation:** `bonsai-2:4b` on 20 questions. A second model was planned but not measured.
+- [x] **Optional Gemini mode:** off by default. Checked with a real key on 7 of the 20 questions, then the free limit was reached.
+- [ ] **CI passes on GitHub** after an approved push.

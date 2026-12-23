@@ -6,10 +6,11 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
+from app.agent.llm import build_model
 from app.config import Settings
 from app.db import build_engine
 from app.logs import RequestLogMiddleware, configure_logging
-from app.routes import billing, health
+from app.routes import agent, billing, health
 from app.services.billing import MissingExchangeRateError, NotFoundError
 
 
@@ -33,9 +34,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     app = FastAPI(title="BillOps AI", version="0.1.0", lifespan=lifespan)
     app.state.engine = engine
+    app.state.chat_model = build_model(settings)
+    app.state.agent_timeout = settings.agent_timeout_seconds
     app.add_middleware(RequestLogMiddleware)
     app.add_exception_handler(NotFoundError, not_found)
     app.add_exception_handler(MissingExchangeRateError, missing_rate)
     app.include_router(health.router)
     app.include_router(billing.router)
+    app.include_router(agent.router)
     return app
