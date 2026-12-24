@@ -1,10 +1,12 @@
 import {
   ApiError,
-  request,
+  post,
   type BillingSummary,
   type CustomerPage,
   type InvoiceDetail,
   type InvoicePage,
+  type Reminder,
+  type Role,
   type TopCustomers,
 } from './api.ts'
 
@@ -20,6 +22,7 @@ export type ToolResult =
   | { tool: 'get_invoice'; result: InvoiceDetail }
   | { tool: 'find_customers'; result: CustomerPage }
   | { tool: 'search_policies'; result: PolicySearchResult }
+  | { tool: 'draft_reminder'; result: Reminder }
 
 export type RunSummary = {
   id: string
@@ -43,12 +46,12 @@ export type AgentEvent =
  * The browser's EventSource only supports GET, so the stream is read by hand. Events
  * are separated by an empty line, but a network chunk can end in the middle of one.
  */
-export async function* askAgent(question: string, asOf: string): AsyncGenerator<AgentEvent> {
-  const response = await request('/api/agent/runs/stream', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ question, as_of: asOf }),
-  })
+export async function* askAgent(
+  question: string,
+  asOf: string,
+  role: Role,
+): AsyncGenerator<AgentEvent> {
+  const response = await post('/api/agent/runs/stream', role, { question, as_of: asOf })
   const reader = response.body!.getReader()
   const decoder = new TextDecoder()
   let buffer = ''

@@ -3,11 +3,14 @@
 Decimals become strings in JSON, so no client rounds money through a float.
 """
 
-from datetime import date
+from datetime import date, datetime
 from decimal import Decimal
-from typing import Literal
+from typing import Any, Literal
+from uuid import UUID
 
 from pydantic import BaseModel
+
+from app.roles import Role
 
 PaymentStatus = Literal["unpaid", "partially_paid", "paid"]
 
@@ -115,3 +118,57 @@ class BillingSummary(BaseModel):
     overdue_eur: Decimal
     by_currency: list[CurrencyBalance]
     aging: list[AgingBucket]
+
+
+ReminderLevel = Literal["first", "second", "final"]
+ReminderStatus = Literal["pending", "approved", "rejected", "outdated"]
+
+
+class Reminder(BaseModel):
+    id: UUID
+    created_at: datetime
+    invoice_number: str
+    customer_number: str
+    customer_name: str
+    level: ReminderLevel
+    status: ReminderStatus
+    as_of: date
+    currency: str
+    outstanding_amount: Decimal
+    recipient: str
+    subject: str
+    body: str
+    content_hash: str
+    agent_run_id: UUID | None  # set if the assistant created the draft
+    allowed_roles: list[Role]  # who may approve or reject it
+
+
+class ReminderPage(BaseModel):
+    total_count: int
+    items: list[Reminder]
+
+
+class AuditEntry(BaseModel):
+    created_at: datetime
+    action: Literal["created", "approved", "rejected", "outdated"]
+    role: Role
+    as_of: date
+    details: dict[str, Any]
+
+
+class ReminderDetail(BaseModel):
+    reminder: Reminder
+    history: list[AuditEntry]
+
+
+class OutboxEntry(BaseModel):
+    reminder_id: UUID
+    created_at: datetime
+    recipient: str
+    subject: str
+    body: str
+
+
+class OutboxPage(BaseModel):
+    total_count: int
+    items: list[OutboxEntry]

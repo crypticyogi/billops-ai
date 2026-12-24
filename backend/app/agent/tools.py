@@ -1,19 +1,32 @@
-"""Tools the model may use. Each one validates its arguments and calls the billing service.
+"""Tools the model may use. Each one validates its arguments and calls a service.
 
-All tools are read-only. The model cannot choose the as_of date: the backend passes it in.
+Six tools only read. draft_reminder creates a draft that a person has to approve, and there
+is no tool for approving. The model cannot choose the date or the role: the backend does.
 """
 
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import date
 from typing import Annotated, Any, Literal
+from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy.orm import Session
 
 from app.embeddings import get_embedder
-from app.services import billing
+from app.roles import Role
+from app.services import billing, reminders
 from app.services.policies import search_policies
+
+
+@dataclass(frozen=True)
+class Context:
+    """What the backend decides for a run. The model cannot influence any of it."""
+
+    session: Session
+    as_of: date
+    role: Role | None
+    run_id: UUID
 
 
 class Args(BaseModel):
@@ -54,6 +67,10 @@ class GetInvoiceArgs(Args):
     invoice_number: str = Field(max_length=20, description="For example INV-00001")
 
 
+class DraftReminderArgs(GetInvoiceArgs):
+    pass
+
+
 class FindCustomersArgs(Args):
     customer: str = Field(
         min_length=1,
@@ -66,20 +83,28 @@ class SearchPoliciesArgs(Args):
     question: str = Field(min_length=3, max_length=300)
 
 
-def _top_customers(session: Session, as_of: date, args: TopCustomersArgs) -> BaseModel:
+def _top_customers(context: Context, args: TopCustomersArgs) -> BaseModel:
     return billing.get_top_customers_by_outstanding_balance(
-        session, as_of, min_days_overdue=args.min_days_overdue, limit=args.limit
+        context.session, context.as_of, min_days_overdue=args.min_days_overdue, limit=args.limit
     )
 
 
-def _find_invoices(session: Session, as_of: date, args: FindInvoicesArgs) -> BaseModel:
+def _find_invoices(context: Context, args: FindInvoicesArgs) -> BaseModel:
     return billing.list_invoices(
-        session,
-        as_of,
+        context.session,
+        context.as_of,
         customer_search=args.customer or None,
         payment_status=None if args.payment_status == "any" else args.payment_status,
         min_days_overdue=args.min_days_overdue,
         limit=args.limit,
+    )
+
+
+def _draft_reminder(context: Context, args: DraftReminderArgs) -> BaseModel:
+    if context.role is None:
+        raise reminders.ReminderError("The user has to choose a demo role first.")
+    return reminders.create_draft(
+        context.session, args.invoice_number, context.as_of, context.role, context.run_id
     )
 
 
@@ -96,7 +121,7 @@ class Tool:
     name: str
     description: str
     args_model: type[Args]
-    run: Callable[[Session, date, Any], BaseModel]
+    run: Callable[[Context, Any], BaseModel]
 
     def definition(self) -> dict[str, Any]:
         return {
@@ -116,7 +141,7 @@ TOOLS = {
             "get_billing_summary",
             "Totals for all customers: open, overdue, by currency, and aging report.",
             NoArgs,
-            lambda session, as_of, _: billing.get_summary(session, as_of),
+            lambda context, _: billing.get_summary(context.session, context.as_of),
         ),
         Tool(
             "get_top_customers_by_outstanding_balance",
@@ -134,21 +159,29 @@ TOOLS = {
             "get_invoice",
             "One invoice: due date, balance, products and payments.",
             GetInvoiceArgs,
-            lambda session, as_of, args: billing.get_invoice(session, args.invoice_number, as_of),
+            lambda context, args: billing.get_invoice(
+                context.session, args.invoice_number, context.as_of
+            ),
         ),
         Tool(
             "find_customers",
             "Look up a customer: country and balance.",
             FindCustomersArgs,
-            lambda session, as_of, args: billing.list_customers(
-                session, as_of, search=args.customer, limit=10
+            lambda context, args: billing.list_customers(
+                context.session, context.as_of, search=args.customer, limit=10
             ),
         ),
         Tool(
             "search_policies",
             "Company rules: payment terms, reminders, fees, disputes, refunds, approvals, limits.",
             SearchPoliciesArgs,
-            lambda session, _, args: search_policies(session, get_embedder(), args.question),
+            lambda context, args: search_policies(context.session, get_embedder(), args.question),
+        ),
+        Tool(
+            "draft_reminder",
+            "Draft a payment reminder for one invoice, only if the user asks for a draft.",
+            DraftReminderArgs,
+            _draft_reminder,
         ),
     )
 }

@@ -1,6 +1,7 @@
 import { Link, useParams } from 'react-router'
 import { InvoiceDetailView } from '../components/billing.tsx'
 import { InvoiceList } from '../components/InvoiceList.tsx'
+import { InvoiceReminders } from '../components/reminders.tsx'
 import { Card, linkClass, Loaded } from '../components/ui.tsx'
 import { useApi, type InvoiceDetail } from '../lib/api.ts'
 import { useAsOf } from '../lib/asOf.tsx'
@@ -28,9 +29,12 @@ export function InvoicePage() {
       <h1 className="text-2xl font-semibold">{number}</h1>
       <Loaded query={query}>
         {(detail) => (
-          <Card>
-            <InvoiceDetailView detail={detail} />
-          </Card>
+          <>
+            <Card>
+              <InvoiceDetailView detail={detail} />
+            </Card>
+            {detail.invoice.status === 'issued' && <InvoiceReminders invoiceNumber={number} />}
+          </>
         )}
       </Loaded>
     </>

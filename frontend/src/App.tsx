@@ -1,7 +1,10 @@
 import { Link, NavLink, Outlet, Route, Routes } from 'react-router'
 import { inputClass } from './components/ui.tsx'
+import type { Role } from './lib/api.ts'
 import { AsOfProvider, useAsOf } from './lib/asOf.tsx'
 import { AssistantProvider } from './lib/assistant.tsx'
+import { ROLE_NAMES, RoleProvider, useRole } from './lib/role.tsx'
+import { ApprovalPage, ApprovalsPage, OutboxPage } from './pages/ApprovalPages.tsx'
 import { AssistantPage } from './pages/AssistantPage.tsx'
 import { CustomerPage, CustomersPage } from './pages/CustomerPages.tsx'
 import { InvoicePage, InvoicesPage } from './pages/InvoicePages.tsx'
@@ -14,6 +17,8 @@ const PAGES = [
   ['/invoices', 'Invoices'],
   ['/customers', 'Customers'],
   ['/assistant', 'Assistant'],
+  ['/approvals', 'Approvals'],
+  ['/outbox', 'Outbox'],
   ['/reports', 'Reports'],
   ['/status', 'System status'],
 ]
@@ -39,6 +44,27 @@ function AsOfInput() {
   )
 }
 
+function RoleInput() {
+  const { role, setRole } = useRole()
+  return (
+    <label className="flex items-center gap-2 text-sm text-slate-600">
+      Demo role
+      <select
+        value={role}
+        onChange={(event) => setRole(event.target.value as Role)}
+        title="For demonstration only. This is not a login."
+        className={`text-slate-900 ${inputClass}`}
+      >
+        {Object.entries(ROLE_NAMES).map(([key, name]) => (
+          <option key={key} value={key}>
+            {name}
+          </option>
+        ))}
+      </select>
+    </label>
+  )
+}
+
 function Layout() {
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900">
@@ -59,7 +85,8 @@ function Layout() {
               </NavLink>
             ))}
           </nav>
-          <div className="sm:ml-auto">
+          <div className="flex flex-wrap gap-4 sm:ml-auto">
+            <RoleInput />
             <AsOfInput />
           </div>
         </div>
@@ -84,22 +111,27 @@ function NotFound() {
 
 export default function App() {
   return (
-    <AsOfProvider>
-      <AssistantProvider>
-        <Routes>
-          <Route element={<Layout />}>
-            <Route index element={<OverviewPage />} />
-            <Route path="invoices" element={<InvoicesPage />} />
-            <Route path="invoices/:number" element={<InvoicePage />} />
-            <Route path="customers" element={<CustomersPage />} />
-            <Route path="customers/:number" element={<CustomerPage />} />
-            <Route path="assistant" element={<AssistantPage />} />
-            <Route path="reports" element={<ReportsPage />} />
-            <Route path="status" element={<StatusPage />} />
-            <Route path="*" element={<NotFound />} />
-          </Route>
-        </Routes>
-      </AssistantProvider>
-    </AsOfProvider>
+    <RoleProvider>
+      <AsOfProvider>
+        <AssistantProvider>
+          <Routes>
+            <Route element={<Layout />}>
+              <Route index element={<OverviewPage />} />
+              <Route path="invoices" element={<InvoicesPage />} />
+              <Route path="invoices/:number" element={<InvoicePage />} />
+              <Route path="customers" element={<CustomersPage />} />
+              <Route path="customers/:number" element={<CustomerPage />} />
+              <Route path="assistant" element={<AssistantPage />} />
+              <Route path="approvals" element={<ApprovalsPage />} />
+              <Route path="approvals/:id" element={<ApprovalPage />} />
+              <Route path="outbox" element={<OutboxPage />} />
+              <Route path="reports" element={<ReportsPage />} />
+              <Route path="status" element={<StatusPage />} />
+              <Route path="*" element={<NotFound />} />
+            </Route>
+          </Routes>
+        </AssistantProvider>
+      </AsOfProvider>
+    </RoleProvider>
   )
 }

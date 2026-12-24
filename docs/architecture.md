@@ -46,9 +46,9 @@ flowchart LR
     M -->|no tool requested| A[Answer]
 ```
 
-- **Tools:** six read-only wrappers around the billing and policy services. Pydantic validates the arguments. Errors go back to the model, so it can correct itself.
+- **Tools:** six read-only wrappers around the billing and policy services, and one that creates a reminder draft. Pydantic validates the arguments. Errors go back to the model, so it can correct itself.
 - **Limits:** at most four model calls per question, three tool calls per turn, and one time limit for the whole run.
-- **Date:** the backend sets `as_of`. The model has no way to choose it.
+- **Date:** the backend sets `as_of`. The model has no way to choose it, or the user's role.
 - **Amount check:** amounts in the answer that no tool returned are listed as `unverified_amounts`. This catches invented or miscalculated amounts, but not a correct amount attached to the wrong customer.
 - **Traces:** every model call and tool call is saved in `agent_runs` and `agent_steps`. No cloud tracing service is used.
 - **Long lists:** the model sees the first five rows and the total number. The user gets all requested rows.
@@ -66,8 +66,8 @@ flowchart LR
 
 - **Documents:** ten invented policies in [backend/policies/](../backend/policies/), stored as one row per section.
 - **Search:** a small model on this computer turns text into vectors. PostgreSQL compares the question with every section.
-- **Sources:** they come from the search results, not from the model. Sources in the answer that the search did not return are listed as `unverified_sources`.
-- **Hidden instructions:** the prompt tells the model to ignore instructions inside policy text. That alone is not reliable, so the real protection is that no tool can change or send anything.
+- **Sources:** they come from the search results, not from the model. Sources in the answer that the search did not return are listed as `unverified_sources`. If the model names a policy without searching at all, the backend sends it back once to search first.
+- **Hidden instructions:** the prompt tells the model to ignore instructions inside policy text. That alone is not reliable. The real protection is that no tool can approve, send or change anything. The worst result is an unwanted draft, which a person can reject.
 - **Known gap:** plain numbers in answers, such as a number of days, are not checked against the policy text.
 
 ## Frontend
@@ -81,6 +81,27 @@ The code is in [frontend/src/](../frontend/src/).
 - **Assistant stream:** the page reads `POST /api/agent/runs/stream` with `fetch`, because the browser's `EventSource` only supports GET. If the connection breaks, the data that already arrived stays visible.
 - **Switching pages:** the current question is held above the pages, so it continues in the background. A reload loses it.
 
+## Human approval
+
+The rules are in [reminders.py](../backend/app/services/reminders.py).
+
+```mermaid
+stateDiagram-v2
+    [*] --> pending: draft by a user or the assistant
+    pending --> approved: person approves, copy goes to the outbox
+    pending --> rejected: person gives a reason
+    pending --> outdated: the invoice has changed
+```
+
+- **Draft:** the backend chooses the level from the days overdue (POL-02) and fills a template. The model only supplies the invoice number.
+- **Permissions:** clerk and team lead decide on first and second reminders, only the team lead on final notices.
+- **Checks before approval:** invoice status, outstanding balance, POL-02 rules, reminders approved earlier, and the exact text. The text is compared through a hash, a fingerprint that changes with every character.
+- **Date:** the checks use the reviewer's `as_of` date, which cannot be before the date of the draft. The audit log also stores the real time.
+- **Manual check:** disputes and payment plans are not in the database. The reviewer must confirm that there are none, and the audit log records this as a check by hand.
+- **One transaction:** the decision, the outbox entry and the audit entry are saved together or not at all. The invoice row is locked meanwhile, so a second request or a new payment has to wait.
+- **No duplicates:** repeating an approval returns the same result. A unique constraint also allows only one outbox entry per reminder.
+- **Audit log:** a database trigger refuses updates and deletions. A database administrator could still remove the trigger.
+
 ## Data model
 
 ```mermaid
@@ -89,6 +110,9 @@ erDiagram
     INVOICE ||--|{ INVOICE_LINE : contains
     INVOICE ||--o{ PAYMENT : "is paid by"
     INVOICE }o--o{ EXCHANGE_RATE : "converted with"
+    INVOICE ||--o{ REMINDER : "is reminded by"
+    REMINDER ||--o| OUTBOX : "is copied to"
+    REMINDER ||--|{ AUDIT_EVENT : "is recorded in"
 ```
 
 The billing rules are listed at the top of [billing.py](../backend/app/services/billing.py). Database constraints also reject wrong totals, unknown statuses and payments that are not positive.
@@ -109,11 +133,14 @@ The billing rules are listed at the top of [billing.py](../backend/app/services/
 | Small local model (4B, heavily compressed) | Fits in the memory of a normal laptop | Answers take about a minute without a graphics card |
 | Local LLM through Ollama | No cost, and data stays on the machine | Slower and less accurate than large hosted models |
 | Aging chart without a chart library | Five bars need only HTML and CSS, and the chart is also a readable table | A more complex chart would need a library |
+| Reminder text from a template, not from the model | Every amount and rule in it is correct, and the same draft always gives the same text | Less personal wording |
+| A second reminder does not require a first one | The demo data has no reminder history, so most invoices would be blocked | A customer can receive a final notice first |
+| Reminders store the invoice number, not a database link | The history survives when the demo data is loaded again | The database does not check that the invoice exists |
 | Synchronous SQLAlchemy | Simple and reliable on Windows; FastAPI uses worker threads | Lower ceiling for concurrent requests |
 | Approvals in our own table, not a paused LangGraph run | One source of truth that is easy to audit | The agent does not resume automatically after approval |
 
 ## Safety boundaries
 
-- The agent can only create a *pending* action. A separate endpoint checks the role and the exact approved content before writing to a simulated outbox. No real email is sent.
+- The agent can only create a *pending* draft. A separate endpoint checks the role and the exact approved text before writing to a simulated outbox. No real email is sent.
 - Policy text is treated as untrusted. The main protection against prompt injection is that no tool can perform an external action.
-- Demo users are for demonstration only. This application is not production-secure.
+- **Demo roles are not authentication.** The browser sends the chosen role without a password, so anyone can claim to be the team lead. The permission checks are real, but the login is simulated. This application is not production-secure.
