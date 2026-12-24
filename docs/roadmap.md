@@ -8,8 +8,8 @@ Each phase needs the owner's approval before it starts.
 | 2. Billing backend | Schema, migrations, synthetic data, billing APIs, database tests | Done |
 | 3. AI agent | Local model evaluation, LangGraph workflow, tools, tracing | Done |
 | 4. RAG | Policy ingestion, embeddings, retrieval, citations | Done |
-| 5. Frontend | Overview, invoices, customers, AI assistant, reports | **In progress** |
-| 6. Human approval | Reminder drafts, approvals, audit log, simulated outbox | Not started |
+| 5. Frontend | Overview, invoices, customers, AI assistant, reports | Done |
+| 6. Human approval | Reminder drafts, approvals, audit log, simulated outbox | **In progress** |
 | 7. Production engineering | Evaluation, app Dockerfiles, full documentation, demo video | Not started |
 
 **Deferred:** PDF reports, real login, real email, live exchange rates, multiple agents, cloud hosting.
@@ -60,7 +60,7 @@ Goal: correct billing figures from synthetic data, through read-only APIs. The a
 - [x] **Tests:** run against a separate PostgreSQL test database that is built with the migrations.
 - [x] **CI passes on GitHub.**
 
-Not included yet: user roles (Phase 6) and any endpoint that changes data.
+Not included in this phase: user roles and any endpoint that changes data.
 
 ## Phase 3
 
@@ -94,4 +94,17 @@ Goal: use everything built so far in the browser, without any calculation in the
 - [x] **Reports:** top customers and balances by currency.
 - [x] **API:** customer search by name for the invoice and customer lists.
 - [x] **Tests:** simulated replies, so no language model is needed.
+- [x] **CI passes on GitHub.**
+
+## Phase 6
+
+Goal: the assistant or a user can draft a payment reminder, but only a person can approve it.
+
+- [x] **Drafts:** the backend chooses the level from POL-02 and writes the text from a template.
+- [x] **Approval:** permissions by role, a manual check for disputes and payment plans, and a full check of the invoice before every approval.
+- [x] **Outbox:** simulated. No email is sent.
+- [x] **Audit log:** the database refuses to change or delete entries.
+- [x] **Assistant:** a seventh tool that can only create drafts.
+- [x] **Pages:** approvals, outbox and a draft button on the invoice page.
+- [x] **Fix:** assistant runs no longer stay on "running" when the browser disconnects or the backend stops.
 - [ ] **CI passes on GitHub** after an approved push.

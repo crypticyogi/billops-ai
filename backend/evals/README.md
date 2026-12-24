@@ -20,7 +20,7 @@ All answers are in [results/bonsai-2-4b.json](results/bonsai-2-4b.json).
 
 **Mistakes:** it listed 5 partially paid invoices without saying that there are 27, and it asked for a customer number instead of searching by name.
 
-**After this run**, the instructions were shortened and changed to address both mistakes. A check of three questions, including those two, was correct. The full set has not been repeated, so 18 of 20 describes the earlier instructions.
+**After this run**, the instructions were shortened and changed to address both mistakes. A check of three questions, including those two, was correct. The full set has not been repeated, so 18 of 20 describes the earlier instructions. Two tools were also added later: policy search in Phase 4 and reminder drafts in Phase 6.
 
 ## `gemini-4-hydrogen` (optional mode), partly measured 2026-12-23
 
@@ -65,6 +65,8 @@ uv run python -m evals.run --model gemini-4-hydrogen --pause 25  # needs GEMINI_
 - **Limits:** the set is small, and the same person wrote the policies and the questions. The minimum similarity of 0.55 was chosen after seeing these results.
 
 **With `bonsai-2:4b`:** two policy questions, one off-topic question, one billing question and one policy with hidden instructions were all handled correctly, in 44 to 62 s. One of the two policy answers did not name its source in the text. The API returned the sources anyway. Five questions are a quick check, not a measurement.
+
+**After Phase 6 (2026-12-24):** with the seventh tool, the model answered "When do we send the second reminder?" with a wrong source and without searching. The instructions were made clearer, and the backend now sends such an answer back once. Afterwards, three policy questions, two billing questions and one reminder draft were all correct, in 61 to 76 s. The model searched on its own each time, so the backend rule has only been tested with a simulated model. Six questions are a quick check, not a measurement.
 
 ```powershell
 uv run python -m evals.retrieval

@@ -11,6 +11,7 @@ from pydantic import BaseModel, ConfigDict, StringConstraints
 
 from app.agent import service
 from app.models import AgentRun
+from app.roles import OptionalRole
 from app.routes.billing import DbSession
 
 router = APIRouter(prefix="/api/agent", tags=["agent"])
@@ -75,18 +76,20 @@ class Trace(BaseModel):
 
 
 @router.post("/runs")
-def ask(request: Request, session: DbSession, body: Question) -> RunResult:
+def ask(request: Request, session: DbSession, role: OptionalRole, body: Question) -> RunResult:
     """Ask a question. A failed run also returns 200, with status "failed" and a reason."""
     state = request.app.state
     run, tool_results = service.ask(
-        session, state.chat_model, body.question, body.as_of, state.agent_timeout
+        session, state.chat_model, body.question, body.as_of, state.agent_timeout, role
     )
     summary = RunSummary.model_validate(run)
     return RunResult.model_validate({**summary.model_dump(), "tool_results": tool_results})
 
 
 @router.post("/runs/stream", response_class=StreamingResponse)
-def ask_stream(request: Request, session: DbSession, body: Question) -> StreamingResponse:
+def ask_stream(
+    request: Request, session: DbSession, role: OptionalRole, body: Question
+) -> StreamingResponse:
     """The same as POST /runs, but as server-sent events.
 
     Sends "tool_result" as soon as data is available, then "done" with the answer.
@@ -95,7 +98,7 @@ def ask_stream(request: Request, session: DbSession, body: Question) -> Streamin
 
     def events() -> Iterator[str]:
         for event in service.ask_stepwise(
-            session, state.chat_model, body.question, body.as_of, state.agent_timeout
+            session, state.chat_model, body.question, body.as_of, state.agent_timeout, role
         ):
             if isinstance(event, service.ToolFinished):
                 data = ToolResult.model_validate(event.tool_result).model_dump_json()

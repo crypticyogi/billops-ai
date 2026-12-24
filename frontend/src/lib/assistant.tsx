@@ -1,6 +1,8 @@
+import { useQueryClient } from '@tanstack/react-query'
 import { createContext, useContext, useState, type ReactNode } from 'react'
 import { askAgent, type RunSummary, type ToolResult } from './agent.ts'
 import { ApiError } from './api.ts'
+import { useRole } from './role.tsx'
 
 export type Run = {
   question: string
@@ -20,6 +22,8 @@ export const isRunning = (run: Run | null) => run !== null && !run.summary && !r
 /** Holds the current question above the pages, so it continues when the user switches page. */
 export function AssistantProvider({ children }: { children: ReactNode }) {
   const [run, setRun] = useState<Run | null>(null)
+  const { role } = useRole()
+  const queryClient = useQueryClient()
 
   async function ask(question: string, asOf: string) {
     if (isRunning(run)) return
@@ -30,9 +34,13 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
     }
     update({})
     try {
-      for await (const { event, data } of askAgent(question, asOf)) {
-        if (event === 'tool_result') update({ toolResults: [...current.toolResults, data] })
-        else if (event === 'done') update({ summary: data })
+      for await (const { event, data } of askAgent(question, asOf, role)) {
+        if (event === 'tool_result') {
+          update({ toolResults: [...current.toolResults, data] })
+          // A new draft has to appear in the lists on other pages.
+          if (data.tool === 'draft_reminder') void queryClient.invalidateQueries()
+        }
+        if (event === 'done') update({ summary: data })
       }
     } catch (error) {
       update({ error: error instanceof ApiError ? error.message : 'Unexpected reply.' })

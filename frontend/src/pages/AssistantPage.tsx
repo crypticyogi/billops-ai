@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router'
 import {
   AgingChart,
   CurrencyTable,
@@ -7,7 +8,8 @@ import {
   InvoiceTable,
   TopCustomersTable,
 } from '../components/billing.tsx'
-import { buttonClass, Card, ErrorBox, Facts, inputClass } from '../components/ui.tsx'
+import { LEVEL_NAMES, Message } from '../components/reminders.tsx'
+import { buttonClass, Card, ErrorBox, Facts, inputClass, linkClass } from '../components/ui.tsx'
 import type { RunSummary, ToolResult } from '../lib/agent.ts'
 import { useAsOf } from '../lib/asOf.tsx'
 import { isRunning, useAssistant, type Run } from '../lib/assistant.tsx'
@@ -17,6 +19,7 @@ const EXAMPLES = [
   'Which five customers owe us the most?',
   'How much is overdue in total?',
   'When do we send the second reminder?',
+  'Draft a reminder for INV-00007',
 ]
 
 export function AssistantPage() {
@@ -29,8 +32,9 @@ export function AssistantPage() {
     <>
       <h1 className="text-2xl font-semibold">AI assistant</h1>
       <p className="mt-2 text-slate-700">
-        Ask about invoices, customers or company rules. The assistant can only read data. It answers
-        each question on its own and does not remember earlier ones.
+        Ask about invoices, customers or company rules, or ask for a reminder draft. The assistant
+        cannot approve or send anything. It answers each question on its own and does not remember
+        earlier ones.
       </p>
       <form
         className="mt-4 flex gap-2"
@@ -206,6 +210,20 @@ function ToolResultView({ toolResult }: { toolResult: ToolResult }) {
             Showing {items.length} of {total_count}.
           </p>
           <CustomerTable customers={items} />
+        </Card>
+      )
+    }
+    case 'draft_reminder': {
+      const reminder = toolResult.result
+      return (
+        <Card title={`Draft: ${LEVEL_NAMES[reminder.level]} for ${reminder.invoice_number}`}>
+          <Message {...reminder} />
+          <p className="mt-3 text-sm">
+            Nothing was sent.{' '}
+            <Link to={`/approvals/${reminder.id}`} className={linkClass}>
+              Review this draft
+            </Link>
+          </p>
         </Card>
       )
     }

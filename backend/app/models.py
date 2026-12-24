@@ -14,12 +14,14 @@ from sqlalchemy import (
     CheckConstraint,
     DateTime,
     ForeignKey,
+    Index,
     MetaData,
     Numeric,
     String,
     Text,
     UniqueConstraint,
     func,
+    text,
 )
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
@@ -186,3 +188,75 @@ class AgentStep(Base):
     output: Mapped[dict[str, Any] | None] = mapped_column(JSONB(none_as_null=True))
     error: Mapped[str | None] = mapped_column(Text)
     duration_ms: Mapped[int]
+
+
+class Reminder(Base):
+    """A payment reminder for one invoice, with the exact text that a person decides on.
+
+    The invoice number is stored as text, not as a foreign key, so this history survives
+    when the demo billing data is loaded again.
+    """
+
+    __tablename__ = "reminders"
+    __table_args__ = (
+        CheckConstraint("level IN ('first', 'second', 'final')", name="level"),
+        CheckConstraint("status IN ('pending', 'approved', 'rejected', 'outdated')", name="status"),
+        # At most one open draft per invoice, and each level is approved only once.
+        Index(
+            "uq_reminders_pending",
+            "invoice_number",
+            unique=True,
+            postgresql_where=text("status = 'pending'"),
+        ),
+        Index(
+            "uq_reminders_approved",
+            "invoice_number",
+            "level",
+            unique=True,
+            postgresql_where=text("status = 'approved'"),
+        ),
+    )
+
+    id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    invoice_number: Mapped[str] = mapped_column(String(20))
+    customer_number: Mapped[str] = mapped_column(String(20))
+    customer_name: Mapped[str] = mapped_column(String(200))
+    level: Mapped[str] = mapped_column(String(10))
+    status: Mapped[str] = mapped_column(String(10))
+    as_of: Mapped[date]
+    currency: Mapped[str] = mapped_column(String(3))
+    outstanding_amount: Mapped[Decimal] = mapped_column(Money)
+    recipient: Mapped[str] = mapped_column(String(200))
+    subject: Mapped[str] = mapped_column(String(200))
+    body: Mapped[str] = mapped_column(Text)
+    content_hash: Mapped[str] = mapped_column(String(64))
+    agent_run_id: Mapped[UUID | None] = mapped_column(ForeignKey("agent_runs.id"))
+
+
+class OutboxMessage(Base):
+    """An approved reminder. This is a simulation: nothing reads this table to send email."""
+
+    __tablename__ = "outbox"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    # Unique, so a reminder can never be in the outbox twice.
+    reminder_id: Mapped[UUID] = mapped_column(ForeignKey("reminders.id"), unique=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    recipient: Mapped[str] = mapped_column(String(200))
+    subject: Mapped[str] = mapped_column(String(200))
+    body: Mapped[str] = mapped_column(Text)
+
+
+class AuditEvent(Base):
+    """Who did what, and when. A database trigger refuses to change or delete entries."""
+
+    __tablename__ = "audit_events"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    reminder_id: Mapped[UUID] = mapped_column(ForeignKey("reminders.id"), index=True)
+    action: Mapped[str] = mapped_column(String(10))
+    role: Mapped[str] = mapped_column(String(20))
+    as_of: Mapped[date]  # the date used for balances. created_at is the real time.
+    details: Mapped[dict[str, Any]] = mapped_column(JSONB)

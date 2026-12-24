@@ -99,6 +99,52 @@ export type BillingSummary = {
   aging: AgingBucket[]
 }
 
+export type Role = 'clerk' | 'team_lead'
+export type ReminderStatus = 'pending' | 'approved' | 'rejected' | 'outdated'
+
+export type Reminder = {
+  id: string
+  created_at: string
+  invoice_number: string
+  customer_number: string
+  customer_name: string
+  level: 'first' | 'second' | 'final'
+  status: ReminderStatus
+  as_of: string
+  currency: string
+  outstanding_amount: string
+  recipient: string
+  subject: string
+  body: string
+  content_hash: string
+  agent_run_id: string | null
+  allowed_roles: Role[]
+}
+
+export type ReminderPage = { total_count: number; items: Reminder[] }
+
+export type ReminderDetail = {
+  reminder: Reminder
+  history: {
+    created_at: string
+    action: 'created' | 'approved' | 'rejected' | 'outdated'
+    role: Role
+    as_of: string
+    details: { reason?: string; manual_confirmation?: string; drafted_by?: 'assistant' | 'user' }
+  }[]
+}
+
+export type OutboxPage = {
+  total_count: number
+  items: {
+    reminder_id: string
+    created_at: string
+    recipient: string
+    subject: string
+    body: string
+  }[]
+}
+
 /** An error with a message that can be shown to the user. */
 export class ApiError extends Error {
   status: number | undefined // undefined: no reply at all
@@ -126,6 +172,15 @@ export async function request(url: string, init?: RequestInit): Promise<Response
   if (response.status === 422) throw new ApiError('The request is not valid.', 422)
   // The dev proxy also replies with 500 when the backend is stopped.
   throw new ApiError('The backend is not reachable or has a problem.', response.status)
+}
+
+/** Send data to the backend, together with the chosen demo role. */
+export function post(url: string, role: Role, body: object): Promise<Response> {
+  return request(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-Demo-Role': role },
+    body: JSON.stringify(body),
+  })
 }
 
 type Params = Record<string, string | number | undefined>
